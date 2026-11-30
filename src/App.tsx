@@ -78,7 +78,7 @@ function App() {
       setCustomers(prev => [...prev, addedCustomer])
 
     } catch (error) {
-      console.error("Customer addition failed:", error)
+      console.error("Adding customer failed:", error)
     }
   }
 
@@ -154,7 +154,7 @@ const addTraining = async (customerUrl: string) => {
             c => c._links.self.href === customerUrl
         )
 
-        setTrainings(prev => [...prev, addedTraining, customer])
+        setTrainings(prev => [...prev,{ ...addedTraining, customer }])
 
     } catch (error) {
         console.error("Training addition failed:", error)

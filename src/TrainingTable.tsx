@@ -22,6 +22,7 @@ interface Props {
     newTraining: NewTraining
     setNewTraining: Dispatch<SetStateAction<NewTraining>>
     addTraining: (customerUrl: string) => Promise<void>
+    deleteTraining: (trainingUrl: string) => Promise<void>
 }
 
 function TrainingTable({ 
@@ -29,7 +30,8 @@ function TrainingTable({
                 customers,
                 newTraining,
                 setNewTraining,
-                addTraining
+                addTraining,
+                deleteTraining
             }: Props) {
 
     const [open, setOpen] = useState(false)
@@ -61,6 +63,20 @@ function TrainingTable({
             field: 'activity',
             headerName: 'Activity',
             flex: 1
+        },
+        {
+            field: 'actions',
+            headerName: 'Actions',
+            flex: 1,
+            sortable: false,
+            renderCell: (params) => (
+                <Button
+                    color="error"
+                    onClick={() => deleteTraining(params.row._links.self.href)}
+                >
+                    Delete
+                </Button>
+            )
         }
     ]
 
