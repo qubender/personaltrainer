@@ -21,14 +21,27 @@ interface Props {
     newCustomer: NewCustomer
     addCustomer: () => void
     setNewCustomer: React.Dispatch<React.SetStateAction<NewCustomer>>
+    updateCustomer: (customerUrl: string, updatedCustomer: NewCustomer) => Promise<void>
+    deleteCustomer: (customerUrl: string) => Promise<void>
 }
 
-function CustomerTable({ customers, newCustomer, setNewCustomer, addCustomer }: Props) {
+function CustomerTable({ customers, newCustomer, setNewCustomer, addCustomer, updateCustomer, deleteCustomer }: Props) {
 
     const [order, setOrder] = useState<'asc' | 'desc'>('asc')
     const [orderBy, setOrderBy] = useState<keyof Customer>('firstname')
     const [search, setSearch] = useState('')
     const [open, setOpen] = useState(false)
+    const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+    const [editCustomer, setEditCustomer] = useState<NewCustomer>({
+    firstname: '',
+    lastname: '',
+    streetaddress: '',
+    postcode: '',
+    city: '',
+    email: '',
+    phone: ''
+    })
+    const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null)
 
     const handleSort = (property: keyof Customer) => {
         const isAsc = orderBy === property && order === 'asc'
@@ -54,7 +67,7 @@ function CustomerTable({ customers, newCustomer, setNewCustomer, addCustomer }: 
             email: customer.email,
             phone: customer.phone
         }).some((value) =>
-            value.toLowerCase().includes(search.toLowerCase())
+            String(value).toLowerCase().includes(search.toLowerCase())
         )
     )
 
@@ -96,6 +109,7 @@ function CustomerTable({ customers, newCustomer, setNewCustomer, addCustomer }: 
                                     </TableSortLabel>
                                 </TableCell>
                             ))}
+                            <TableCell>Actions</TableCell>
                         </TableRow>
                     </TableHead>
 
@@ -109,11 +123,128 @@ function CustomerTable({ customers, newCustomer, setNewCustomer, addCustomer }: 
                                 <TableCell>{customer.city}</TableCell>
                                 <TableCell>{customer.email}</TableCell>
                                 <TableCell>{customer.phone}</TableCell>
-                            </TableRow>
+                                <TableCell>
+                                        <Button onClick={() => {
+                                            setSelectedCustomer(customer)
+                                            setEditCustomer({
+                                                firstname: customer.firstname,
+                                                lastname: customer.lastname,
+                                                streetaddress: customer.streetaddress,
+                                                postcode: customer.postcode,
+                                                city: customer.city,
+                                                email: customer.email,
+                                                phone: customer.phone
+                                                })
+                                            }}>
+                                            Edit
+                                        </Button>
+                                        <Button
+                                            color="error"
+                                            onClick={() => deleteCustomer(customer._links.self.href)}>
+                                            Delete
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
                         ))}
                     </TableBody>
                 </Table>
             </TableContainer>
+            <Dialog
+                open={selectedCustomer !== null}
+                onClose={() => setSelectedCustomer(null)}
+            >
+                <DialogTitle>Edit customer</DialogTitle>
+
+                <DialogContent>
+                    <TextField
+                        label="First name"
+                        value={editCustomer.firstname}
+                        onChange={(e) => setEditCustomer({
+                            ...editCustomer,
+                            firstname: e.target.value
+                        })}
+                        fullWidth
+                    />
+
+                    <TextField
+                        label="Last name"
+                        value={editCustomer.lastname}
+                        onChange={(e) => setEditCustomer({
+                            ...editCustomer,
+                            lastname: e.target.value
+                        })}
+                        fullWidth
+                    />
+
+                    <TextField
+                        label="Street address"
+                        value={editCustomer.streetaddress}
+                        onChange={(e) => setEditCustomer({
+                            ...editCustomer,
+                            streetaddress: e.target.value
+                        })}
+                        fullWidth
+                    />
+
+                    <TextField
+                        label="Postcode"
+                        value={editCustomer.postcode}
+                        onChange={(e) => setEditCustomer({
+                            ...editCustomer,
+                            postcode: e.target.value
+                        })}
+                        fullWidth
+                    />
+
+                    <TextField
+                        label="City"
+                        value={editCustomer.city}
+                        onChange={(e) => setEditCustomer({
+                            ...editCustomer,
+                            city: e.target.value
+                        })}
+                        fullWidth
+                    />
+
+                    <TextField
+                        label="Email"
+                        value={editCustomer.email}
+                        onChange={(e) => setEditCustomer({
+                            ...editCustomer,
+                            email: e.target.value
+                        })}
+                        fullWidth
+                    />
+
+                    <TextField
+                        label="Phone number"
+                        value={editCustomer.phone}
+                        onChange={(e) => setEditCustomer({
+                            ...editCustomer,
+                            phone: e.target.value
+                        })}
+                        fullWidth
+                    />
+                </DialogContent>
+
+                <DialogActions>
+                    <Button onClick={() => setSelectedCustomer(null)}>
+                        Cancel
+                    </Button>
+
+                    <Button variant="contained" onClick={async () => {
+                        if (selectedCustomer) {
+                            await updateCustomer(
+                                selectedCustomer._links.self.href,
+                                editCustomer
+                            )
+                            setSelectedCustomer(null)
+                        }
+                    }}>
+                        Apply
+                    </Button>
+                </DialogActions>
+            </Dialog>
             <Dialog open={open} onClose={() => setOpen(false)}>
                 <TextField
                     label="First name"

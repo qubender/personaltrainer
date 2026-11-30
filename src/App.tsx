@@ -76,13 +76,61 @@ function App() {
       console.error("Customer addition failed:", error)
     }
   }
+
+  const updateCustomer = async (customerUrl: string, updatedCustomer: NewCustomer) => {
+    try {
+        const response = await fetch(customerUrl, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(updatedCustomer)
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error: ${response.status}`);
+        }
+
+        setCustomers(prev =>
+            prev.map(customer =>
+                customer._links.self.href === customerUrl
+                    ? { ...customer, ...updatedCustomer }
+                    : customer
+            )
+        );
+    } catch (error) {
+        console.error("Customer update failed:", error);
+    }
+  }
+
+  const deleteCustomer = async (customerUrl: string) => {
+    try {
+        const response = await fetch(customerUrl, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error: ${response.status}`);
+        }
+
+        setCustomers(prev =>
+            prev.filter(customer =>
+                customer._links.self.href !== customerUrl
+            )
+        );
+    } catch (error) {
+        console.error("Customer deletion failed:", error);
+    }
+};
   return (
     <Container maxWidth="xl">
       <CustomerTable
         customers={customers}
         newCustomer={newCustomer}
         setNewCustomer={setNewCustomer}
-        addCustomer={addCustomer} />
+        addCustomer={addCustomer}
+        updateCustomer={updateCustomer}
+        deleteCustomer={deleteCustomer} />
       <TrainingTable
         trainings={trainings} />
     </Container>
