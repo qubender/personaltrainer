@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { Customer } from "./Customer"
-import type { Training } from './Training.tsx'
+import type { Training, NewTraining } from './Training.tsx'
 import CustomerTable from "./CustomerTable.tsx"
 import TrainingTable from './TrainingTable.tsx'
 import './App.css'
@@ -19,6 +19,11 @@ function App() {
     email: '',
     phone: ''
   })
+  const [newTraining, setNewTraining] = useState<NewTraining>({
+    date: '',
+    duration: 0,
+    activity: ''
+})
 
   useEffect(() => {
     fetch("https://customer-rest-service-frontend-personaltrainer.2.rahtiapp.fi/api/")
@@ -49,7 +54,7 @@ function App() {
         setTrainings(trainingsWithCustomers)
       })
       .catch(error => console.error("Fetch error:", error))
-  })
+  }, [])
 
   const addCustomer = async () => {
     try {
@@ -85,10 +90,10 @@ function App() {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify(updatedCustomer)
-        });
+        })
 
         if (!response.ok) {
-            throw new Error(`HTTP error: ${response.status}`);
+            throw new Error(`HTTP error: ${response.status}`)
         }
 
         setCustomers(prev =>
@@ -97,9 +102,9 @@ function App() {
                     ? { ...customer, ...updatedCustomer }
                     : customer
             )
-        );
+        )
     } catch (error) {
-        console.error("Customer update failed:", error);
+        console.error("Customer update failed:", error)
     }
   }
 
@@ -107,21 +112,74 @@ function App() {
     try {
         const response = await fetch(customerUrl, {
             method: "DELETE"
-        });
+        })
 
         if (!response.ok) {
-            throw new Error(`HTTP error: ${response.status}`);
+            throw new Error(`HTTP error: ${response.status}`)
         }
 
         setCustomers(prev =>
             prev.filter(customer =>
                 customer._links.self.href !== customerUrl
             )
-        );
+        )
     } catch (error) {
-        console.error("Customer deletion failed:", error);
+        console.error("Customer deletion failed:", error)
     }
-};
+}
+
+const addTraining = async (customerUrl: string) => {
+    try {
+        const response = await fetch(
+            "https://customer-rest-service-frontend-personaltrainer.2.rahtiapp.fi/api/trainings",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    ...newTraining,
+                    customer: customerUrl
+                })
+            }
+        )
+
+        if (!response.ok) {
+            throw new Error(`HTTP error: ${response.status}`)
+        }
+
+        const addedTraining = await response.json()
+
+        const customer = customers.find(
+            c => c._links.self.href === customerUrl
+        )
+
+        setTrainings(prev => [...prev, addedTraining, customer])
+
+    } catch (error) {
+        console.error("Training addition failed:", error)
+    }
+}
+
+const deleteTraining = async (trainingUrl: string) => {
+    try {
+        const response = await fetch(trainingUrl, {
+            method: "DELETE"
+        })
+
+        if (!response.ok) {
+            throw new Error(`HTTP error: ${response.status}`)
+        }
+
+        setTrainings(prev =>
+            prev.filter(training =>
+                training._links.self.href !== trainingUrl
+            )
+        )
+    } catch (error) {
+        console.error("Training deletion failed:", error)
+    }
+}
   return (
     <Container maxWidth="xl">
       <CustomerTable
@@ -132,7 +190,12 @@ function App() {
         updateCustomer={updateCustomer}
         deleteCustomer={deleteCustomer} />
       <TrainingTable
-        trainings={trainings} />
+        trainings={trainings}
+        customers={customers}
+        newTraining={newTraining}
+        setNewTraining={setNewTraining}
+        addTraining={addTraining}
+        deleteTraining={deleteTraining} />
     </Container>
   )
 }

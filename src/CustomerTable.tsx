@@ -140,7 +140,7 @@ function CustomerTable({ customers, newCustomer, setNewCustomer, addCustomer, up
                                         </Button>
                                         <Button
                                             color="error"
-                                            onClick={() => deleteCustomer(customer._links.self.href)}>
+                                            onClick={() => setCustomerToDelete(customer)}>
                                             Delete
                                         </Button>
                                     </TableCell>
@@ -326,6 +326,35 @@ function CustomerTable({ customers, newCustomer, setNewCustomer, addCustomer, up
                         setOpen(false)
                     }}>
                         Add
+                    </Button>
+                </DialogActions>
+            </Dialog>
+            <Dialog
+                open={customerToDelete !== null}
+                onClose={() => setCustomerToDelete(null)}
+                >
+                <DialogTitle>Delete customer</DialogTitle>
+
+                <DialogContent>
+                    Are you sure you want to delete {customerToDelete?.firstname} {customerToDelete?.lastname}?
+                </DialogContent>
+
+                <DialogActions>
+                    <Button onClick={() => setCustomerToDelete(null)}>
+                        Cancel
+                    </Button>
+
+                    <Button
+                        color="error"
+                        variant="contained"
+                        onClick={async () => {
+                            if (customerToDelete) {
+                                await deleteCustomer(customerToDelete._links.self.href)
+                                setCustomerToDelete(null)
+                            }
+                        }}
+                    >
+                        Delete
                     </Button>
                 </DialogActions>
             </Dialog>

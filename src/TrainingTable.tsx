@@ -1,14 +1,39 @@
-import { DataGrid } from "@mui/x-data-grid";
-import type { GridColDef } from "@mui/x-data-grid";
-import type { Training } from "./Training";
+import { DataGrid } from "@mui/x-data-grid"
+import type { GridColDef } from "@mui/x-data-grid"
+import type { Training, NewTraining } from "./Training"
 import type { Customer } from "./Customer"
+import { DatePicker } from "@mui/x-date-pickers"
+import { LocalizationProvider } from "@mui/x-date-pickers"
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs"
+import type { Dispatch, SetStateAction } from "react"
+import { useState } from "react"
+import Button from "@mui/material/Button"
+import Dialog from "@mui/material/Dialog"
+import DialogTitle from "@mui/material/DialogTitle"
+import DialogContent from "@mui/material/DialogContent"
+import DialogActions from "@mui/material/DialogActions"
+import TextField from "@mui/material/TextField"
+import MenuItem from "@mui/material/MenuItem"
+import dayjs from "dayjs"
 
 interface Props {
     trainings: Training[]
+    customers: Customer[]
+    newTraining: NewTraining
+    setNewTraining: Dispatch<SetStateAction<NewTraining>>
+    addTraining: (customerUrl: string) => Promise<void>
 }
 
-function TrainingTable({ trainings }: Props) {
+function TrainingTable({ 
+                trainings,
+                customers,
+                newTraining,
+                setNewTraining,
+                addTraining
+            }: Props) {
 
+    const [open, setOpen] = useState(false)
+    const [selectedCustomer, setSelectedCustomer] = useState("")
     const columns: GridColDef<Training>[] = [
         {
             field: 'customer',
@@ -37,18 +62,100 @@ function TrainingTable({ trainings }: Props) {
             headerName: 'Activity',
             flex: 1
         }
-    ];
+    ]
 
     return (
         <div style={{ height: 400, width: '100%' }}>
+            <Button onClick={() => setOpen(true)}>
+                Add training
+            </Button>
             <DataGrid
                 rows={trainings}
                 columns={columns}
                 getRowId={(training) => training._links.self.href}
                 showToolbar
             />
+            <Dialog open={open} onClose={() => setOpen(false)}>
+                <DialogTitle>Add training</DialogTitle>
+
+                <DialogContent>
+                    <TextField
+                        select
+                        label="Customer"
+                        value={selectedCustomer}
+                        onChange={(e) => setSelectedCustomer(e.target.value)}
+                        fullWidth
+                        margin="normal"
+                    >
+                        {customers.map((customer) => (
+                            <MenuItem
+                                key={customer._links.self.href}
+                                value={customer._links.self.href}
+                            >
+                                {customer.firstname} {customer.lastname}
+                            </MenuItem>
+                        ))}
+                    </TextField>
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <DatePicker
+                            label="Date"
+                            value={newTraining.date ? dayjs(newTraining.date) : null}
+                            onChange={(newValue) =>
+                                setNewTraining({
+                                    ...newTraining,
+                                    date: newValue ? newValue.format("YYYY-MM-DDTHH:mm:ss") : ''
+                                })
+                            }
+                        />
+                    </LocalizationProvider>
+                    <TextField
+                        label="Duration (min)"
+                        type="number"
+                        value={newTraining.duration}
+                        onChange={(e) =>
+                            setNewTraining({
+                                ...newTraining,
+                                duration: Number(e.target.value)
+                            })
+                        }
+                        fullWidth
+                        margin="normal"
+                    />
+                    <TextField
+                        label="Activity"
+                        value={newTraining.activity}
+                        onChange={(e) =>
+                            setNewTraining({
+                                ...newTraining,
+                                activity: e.target.value
+                            })
+                        }
+                        fullWidth
+                        margin="normal"
+                    />
+                </DialogContent>
+
+                <DialogActions>
+                    <Button onClick={() => setOpen(false)}>
+                        Cancel
+                    </Button>
+
+                    <Button
+                        variant="contained"
+                        onClick={async () => {
+                            if (selectedCustomer) {
+                                await addTraining(selectedCustomer)
+                                setOpen(false)
+                                setSelectedCustomer("")
+                            }
+                        }}
+                    >
+                        Apply
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </div>
-    );
+    )
 }
 
 export default TrainingTable

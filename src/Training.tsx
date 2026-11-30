@@ -11,3 +11,5 @@ export interface Training {
         customer: { href: string }
     }
 }
+
+export type NewTraining = Omit<Training, '_links' | 'customer'>
