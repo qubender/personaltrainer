@@ -36,6 +36,7 @@ function TrainingTable({
 
     const [open, setOpen] = useState(false)
     const [selectedCustomer, setSelectedCustomer] = useState("")
+    const [trainingToDelete, setTrainingToDelete] = useState<Training | null>(null)
     const columns: GridColDef<Training>[] = [
         {
             field: 'customer',
@@ -72,7 +73,7 @@ function TrainingTable({
             renderCell: (params) => (
                 <Button
                     color="error"
-                    onClick={() => deleteTraining(params.row._links.self.href)}
+                    onClick={() => setTrainingToDelete(params.row)}
                 >
                     Delete
                 </Button>
@@ -167,6 +168,36 @@ function TrainingTable({
                         }}
                     >
                         Apply
+                    </Button>
+                </DialogActions>
+            </Dialog>
+            <Dialog
+                open={trainingToDelete !== null}
+                onClose={() => setTrainingToDelete(null)}
+            >
+                <DialogTitle>Delete training</DialogTitle>
+
+                <DialogContent>
+                    Are you sure you want to delete this training?
+                    {trainingToDelete?.activity}
+                </DialogContent>
+
+                <DialogActions>
+                    <Button onClick={() => setTrainingToDelete(null)}>
+                        Cancel
+                    </Button>
+
+                    <Button
+                        color="error"
+                        variant="contained"
+                        onClick={async () => {
+                            if (trainingToDelete) {
+                                await deleteTraining(trainingToDelete._links.self.href)
+                                setTrainingToDelete(null)
+                            }
+                        }}
+                    >
+                        Delete
                     </Button>
                 </DialogActions>
             </Dialog>
